@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{color-scheme:light}body{margin:0}</style>
+<title>Computer networks primer</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout concept: sticky top bar, hero with a live packet-anatomy diagram, then reference sections that each pair short prose with one hands-on widget. */
+:root{
+  --bg:#f3f5f8; --surface:#ffffff; --surface2:#e8edf3; --ink:#10202e; --muted:#4d5e6e; --line:#d3dbe4;
+  --accent:#1d5fc4; --accent-ink:#ffffff; --accent-soft:#e1ecfb;
+  --warm:#b8420c; --warm-soft:#fdeadd; --ok:#177245; --ok-soft:#dcf3e6; --bad:#b42318; --bad-soft:#fbe3e0;
+  --f-display:'Space Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0c1520; --surface:#131f2d; --surface2:#1a2a3b; --ink:#e7eef5; --muted:#9bacbc; --line:#27394c;
+    --accent:#6fa8ff; --accent-ink:#0c1520; --accent-soft:#17304f;
+    --warm:#ff9d66; --warm-soft:#3a2416; --ok:#5fd394; --ok-soft:#12301f; --bad:#ff8a80; --bad-soft:#3b1a17;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0c1520; --surface:#131f2d; --surface2:#1a2a3b; --ink:#e7eef5; --muted:#9bacbc; --line:#27394c;
+  --accent:#6fa8ff; --accent-ink:#0c1520; --accent-soft:#17304f;
+  --warm:#ff9d66; --warm-soft:#3a2416; --ok:#5fd394; --ok-soft:#12301f; --bad:#ff8a80; --bad-soft:#3b1a17;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:calc(72px + env(safe-area-inset-top,0px))}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.6 var(--f-body);-webkit-text-size-adjust:100%}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
+h1,h2,h3{font-family:var(--f-display);line-height:1.15;margin:0;text-wrap:balance}
+p{margin:0}
+a{color:var(--accent)}
+code,.mono{font-family:var(--f-mono);font-size:.9em}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1112px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* top bar */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:16px;min-height:56px}
+.brand{font:700 1.1rem var(--f-display);color:var(--ink);text-decoration:none;white-space:nowrap}
+.brand span{color:var(--accent)}
+.bar nav{flex:1;min-width:0;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.bar nav::-webkit-scrollbar{display:none}
+.bar nav a{color:var(--muted);text-decoration:none;font-size:.9rem;font-weight:500;padding:8px 10px;border-radius:6px;white-space:nowrap}
+.bar nav a:hover{color:var(--ink);background:var(--surface2)}
+.btn{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 12px;cursor:pointer;font-weight:500;font-size:.88rem}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* hero */
+.hero{padding-block:48px 56px}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:40px;align-items:center}
+.kicker{font:500 .74rem var(--f-mono);letter-spacing:.09em;text-transform:uppercase;color:var(--accent)}
+h1{font-size:clamp(2.1rem,5vw,3.4rem);font-weight:700;letter-spacing:-.02em;margin:10px 0 16px}
+.lead{font-size:1.1rem;color:var(--muted);max-width:52ch}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.cta a{text-decoration:none;padding:10px 16px;border-radius:6px;font-weight:600;font-size:.95rem;border:1px solid var(--line);color:var(--ink);background:var(--surface)}
+.cta a.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px}
+.panel h3{font-size:1.05rem;margin-bottom:4px}
+.panel .sub{color:var(--muted);font-size:.88rem;margin-bottom:16px}
+.segs{display:flex;flex-wrap:wrap;gap:6px}
+.seg{flex:var(--g) 1 0;min-width:84px;text-align:left;background:var(--surface2);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:6px;padding:8px 10px;cursor:pointer}
+.seg b{display:block;font-size:.8rem;line-height:1.25}
+.seg i{font:400 .72rem var(--f-mono);font-style:normal;color:var(--muted)}
+.seg[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--c)}
+.seg-detail{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line);min-height:7.5em}
+.seg-detail h4{margin:0 0 4px;font:600 .95rem var(--f-display)}
+.seg-detail .tagline{font:500 .72rem var(--f-mono);color:var(--accent);letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px}
+.seg-detail p{font-size:.92rem;color:var(--muted)}
+
+/* sections */
+section.s{padding-block:64px;border-top:1px solid var(--line)}
+.sec-head{max-width:66ch;margin-bottom:32px}
+h2{font-size:clamp(1.65rem,3.2vw,2.3rem);font-weight:700;letter-spacing:-.015em;margin:8px 0 12px}
+.sec-head p{color:var(--muted)}
+h3.sub-h{font-size:1.25rem;margin:44px 0 12px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.two{display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));align-items:start}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:480px;font-size:.92rem}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font:600 .74rem var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--surface2)}
+td:first-child{font-weight:600}
+.tag{display:inline-block;font:500 .72rem var(--f-mono);padding:2px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+.tag.warm{background:var(--warm-soft);color:var(--warm)}
+
+/* topology + devices */
+.topo-card{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;align-items:start}
+.topo{width:64px;height:64px;stroke:var(--accent);stroke-width:1.6;fill:none}
+.topo circle{fill:var(--surface);stroke:var(--accent)}
+.topo-card h4,.dev h4{margin:0 0 4px;font:600 1rem var(--f-display)}
+.topo-card p,.dev p{font-size:.9rem;color:var(--muted)}
+.dev{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+.dev .tag{margin-bottom:8px}
+
+/* models */
+.stack{display:grid;grid-template-columns:minmax(0,1fr) minmax(88px,138px);grid-template-rows:repeat(7,auto);gap:6px}
+.lyr{display:flex;align-items:center;gap:10px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px 12px;cursor:pointer;min-width:0}
+.lyr .n{font:600 .8rem var(--f-mono);color:var(--muted);width:1.4em}
+.lyr .nm{font-weight:600;font-size:.95rem}
+.lyr[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.lyr[aria-pressed="true"] .n{color:inherit}
+.tc{display:flex;align-items:center;justify-content:center;text-align:center;font-size:.82rem;font-weight:600;padding:6px;border-radius:6px;border:1px dashed var(--line);background:var(--surface2);color:var(--muted);cursor:pointer}
+.tc[aria-pressed="true"]{border-style:solid;border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.stack-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(88px,138px);gap:6px;margin-bottom:8px;font:500 .72rem var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.detail dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:16px 0 0}
+.detail dt{font:500 .74rem var(--f-mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding-top:3px}
+.detail dd{margin:0}
+.detail h3{font-size:1.4rem}
+
+/* subnet calc */
+.field{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--muted);font-weight:500}
+.field input{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px;color:var(--ink);font-family:var(--f-mono);font-size:.95rem;min-width:0;width:100%}
+.field select{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px;color:var(--ink);min-width:0;width:100%}
+.row{display:grid;gap:12px;grid-template-columns:minmax(0,1fr) 110px}
+.out{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:16px 0 0;font-size:.92rem}
+.out dt{color:var(--muted)}
+.out dd{margin:0;font-family:var(--f-mono);overflow-wrap:anywhere}
+.msg-err{color:var(--bad);font-size:.9rem;margin-top:12px}
+
+/* handshake */
+.hs{border-left:2px solid var(--line);border-right:2px solid var(--line);padding:10px 14px;margin:14px 6px 0;min-height:15em}
+.hs-hosts{display:flex;justify-content:space-between;gap:8px;margin:0 6px}
+.host{font-size:.85rem}
+.host b{display:block;font-family:var(--f-display)}
+.host span{font:500 .72rem var(--f-mono);color:var(--accent);background:var(--accent-soft);padding:2px 8px;border-radius:99px;display:inline-block;margin-top:2px}
+.host.r{text-align:right}
+.mrow{margin:12px 0;opacity:.55}
+.mrow.cur{opacity:1}
+.mrow .lbl{font-size:.82rem;text-align:center;margin-bottom:3px}
+.mrow .lbl b{font-family:var(--f-mono)}
+.mrow .lbl em{font-style:normal;color:var(--muted);font-family:var(--f-mono);font-size:.78rem}
+.ln{display:block;height:2px;background:var(--accent);position:relative}
+.ln::after{content:"";position:absolute;top:-4px;right:-1px;border-left:8px solid var(--accent);border-top:5px solid transparent;border-bottom:5px solid transparent}
+.mrow.l .ln::after{right:auto;left:-1px;border-left:0;border-right:8px solid var(--accent)}
+.hs-note{margin-top:14px;font-size:.92rem;color:var(--muted);min-height:4.2em}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+
+/* security */
+.cia{counter-reset:none}
+.cia h4{margin:0 0 4px;font:600 1.05rem var(--f-display)}
+.cia p{font-size:.92rem;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip{background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:6px 14px;font-size:.86rem;font-weight:500;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.rules{list-style:decimal;margin:16px 0 0;padding:0 0 0 1.6em;display:grid;gap:6px}
+.rules li{padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-size:.9rem}
+.rules li::marker{font-family:var(--f-mono);color:var(--muted)}
+.rules li b{font-family:var(--f-mono);font-size:.8rem;margin-right:8px}
+.rules li.allow b{color:var(--ok)} .rules li.deny b{color:var(--bad)}
+.rules li.hit{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft);background:var(--accent-soft)}
+.verdict{margin-top:16px;padding:12px 14px;border-radius:8px;font-size:.93rem}
+.verdict.allow{background:var(--ok-soft);color:var(--ok)}
+.verdict.deny{background:var(--bad-soft);color:var(--bad)}
+.verdict b{font-family:var(--f-display);font-size:1.05rem}
+.steps{margin:0;padding:0;list-style:none;display:grid;gap:10px;counter-reset:st}
+.steps li{counter-increment:st;display:grid;grid-template-columns:2rem minmax(0,1fr);gap:10px;font-size:.93rem}
+.steps li::before{content:counter(st);font:600 .8rem var(--f-mono);width:2rem;height:2rem;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center}
+.steps b{display:block}
+.steps span{color:var(--muted)}
+
+/* quiz */
+.q{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:14px}
+.q h4{margin:0 0 12px;font:600 1rem/1.35 var(--f-display)}
+.opts{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.opt{text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px;cursor:pointer;font-size:.92rem}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt.good{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.opt.bad{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.opt:disabled{cursor:default}
+.why{margin-top:10px;font-size:.9rem;color:var(--muted)}
+.score{font:600 1.1rem var(--f-display);margin:6px 0 0}
+
+footer{border-top:1px solid var(--line);padding-block:32px 40px;color:var(--muted);font-size:.88rem}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
+
+@media (max-width:820px){
+  .hero-grid{grid-template-columns:minmax(0,1fr);gap:28px}
+  section.s{padding-block:48px}
+}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+</style>
+
+</head>
+<body>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="#top">Net<span>Primer</span></a>
+    <nav aria-label="Sections">
+      <a href="#foundations">Foundations</a>
+      <a href="#models">Layers</a>
+      <a href="#tcpip">TCP/IP</a>
+      <a href="#security">Security</a>
+      <a href="#check">Self-check</a>
+    </nav>
+    <button class="btn" id="themeBtn" type="button" aria-pressed="false">Theme</button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="kicker">Computer networks</p>
+        <h1>How computers talk to each other</h1>
+        <p class="lead">A one-page guide to networking: the layered models, how TCP/IP moves data between hosts, and the security controls that keep that traffic safe.</p>
+        <div class="cta">
+          <a class="primary" href="#models">Explore the layers</a>
+          <a href="#security">Jump to security</a>
+        </div>
+      </div>
+      <div class="panel" aria-labelledby="pk-h">
+        <h3 id="pk-h">One web request, on the wire</h3>
+        <p class="sub">Every layer wraps the data in its own header. Select a part to see what it carries.</p>
+        <div class="segs" id="segs">
+          <button class="seg" type="button" data-k="eth" style="--g:14;--c:var(--accent)" aria-pressed="true"><b>Ethernet header</b><i>14 B</i></button>
+          <button class="seg" type="button" data-k="ip" style="--g:20;--c:var(--warm)" aria-pressed="false"><b>IP header</b><i>20 B min</i></button>
+          <button class="seg" type="button" data-k="tcp" style="--g:20;--c:var(--ok)" aria-pressed="false"><b>TCP header</b><i>20 B min</i></button>
+          <button class="seg" type="button" data-k="data" style="--g:40;--c:var(--muted)" aria-pressed="false"><b>HTTP data</b><i>up to 1460 B</i></button>
+          <button class="seg" type="button" data-k="fcs" style="--g:6;--c:var(--line)" aria-pressed="false"><b>FCS</b><i>4 B</i></button>
+        </div>
+        <div class="seg-detail" aria-live="polite">
+          <div class="tagline" id="segLayer"></div>
+          <h4 id="segTitle"></h4>
+          <p id="segBody"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="s" id="foundations">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="kicker">Foundations</p>
+        <h2>What a network is made of</h2>
+        <p>A computer network connects devices so they can exchange data over wires, fibre or radio. Networks are described by their reach, by the shape of their links, and by the devices that move traffic along them.</p>
+      </div>
+
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Type</th><th>Typical reach</th><th>Example</th></tr></thead>
+          <tbody>
+            <tr><td>PAN, personal area</td><td>1 to 10 metres</td><td>Phone paired with Bluetooth earbuds</td></tr>
+            <tr><td>LAN, local area</td><td>A room, building or campus</td><td>Office Ethernet and Wi-Fi</td></tr>
+            <tr><td>MAN, metropolitan area</td><td>A city or large district</td><td>Metro Ethernet linking campus sites</td></tr>
+            <tr><td>WAN, wide area</td><td>Countries and continents</td><td>The Internet, leased lines between branches</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="sub-h">Topologies</h3>
+      <div class="grid">
+        <div class="topo-card">
+          <svg class="topo" viewBox="0 0 60 60" aria-hidden="true"><path d="M30 30V8M30 30h22M30 30v22M30 30H8"/><circle cx="30" cy="30" r="5"/><circle cx="30" cy="8" r="4"/><circle cx="52" cy="30" r="4"/><circle cx="30" cy="52" r="4"/><circle cx="8" cy="30" r="4"/></svg>
+          <div><h4>Star</h4><p>Every device links to a central switch. Easy to extend and one bad cable hurts one host, but the switch is a single point of failure. The most common LAN layout.</p></div>
+        </div>
+        <div class="topo-card">
+          <svg class="topo" viewBox="0 0 60 60" aria-hidden="true"><path d="M4 38h52M10 38V18M24 38V18M38 38V18M52 38V18"/><circle cx="10" cy="14" r="4"/><circle cx="24" cy="14" r="4"/><circle cx="38" cy="14" r="4"/><circle cx="52" cy="14" r="4"/></svg>
+          <div><h4>Bus</h4><p>All devices share one backbone cable. Cheap, but a break splits the network and collisions grow with load. Mostly historical, as in 10BASE2 Ethernet.</p></div>
+        </div>
+        <div class="topo-card">
+          <svg class="topo" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="20" style="fill:none"/><circle cx="30" cy="10" r="4"/><circle cx="49" cy="24" r="4"/><circle cx="42" cy="46" r="4"/><circle cx="18" cy="46" r="4"/><circle cx="11" cy="24" r="4"/></svg>
+          <div><h4>Ring</h4><p>Each device connects to two neighbours and data circulates around the loop, as in Token Ring and FDDI. Access is predictable, but one break can stop a single ring.</p></div>
+        </div>
+        <div class="topo-card">
+          <svg class="topo" viewBox="0 0 60 60" aria-hidden="true"><path d="M30 10L49 24L42 46L18 46L11 24ZM30 10L42 46M30 10L18 46M49 24L18 46M49 24L11 24M42 46L11 24"/><circle cx="30" cy="10" r="4"/><circle cx="49" cy="24" r="4"/><circle cx="42" cy="46" r="4"/><circle cx="18" cy="46" r="4"/><circle cx="11" cy="24" r="4"/></svg>
+          <div><h4>Mesh</h4><p>Devices keep several links to each other, so traffic can route around failures. Costly to cable, since a full mesh of n nodes needs n(n-1)/2 links. Used between routers and in WAN backbones.</p></div>
+        </div>
+      </div>
+
+      <h3 class="sub-h">Devices</h3>
+      <div class="grid">
+        <div class="dev"><span class="tag">Layer 1</span><h4>Hub and repeater</h4><p>Regenerate a signal and send it out of every port. No filtering, so everyone shares one collision domain.</p></div>
+        <div class="dev"><span class="tag">Layer 2</span><h4>Switch</h4><p>Learns which MAC address sits behind which port and forwards each frame only where it needs to go.</p></div>
+        <div class="dev"><span class="tag">Layer 3</span><h4>Router</h4><p>Connects different networks and forwards packets by destination IP address using a routing table.</p></div>
+        <div class="dev"><span class="tag">Layers 3 to 7</span><h4>Firewall</h4><p>Allows or blocks traffic by address, port, connection state or application, according to a rule set.</p></div>
+        <div class="dev"><span class="tag">Layers 1 and 2</span><h4>Wireless access point</h4><p>Bridges Wi-Fi clients onto the wired network and manages their association and encryption.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="s" id="models">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="kicker">Layered models</p>
+        <h2>OSI and TCP/IP</h2>
+        <p>Networking is split into layers so each one can do a single job and rely on the layer below. The OSI model has seven layers and is mainly used for teaching and troubleshooting. TCP/IP has four and describes what the Internet actually runs. Select a layer to see its role.</p>
+      </div>
+      <div class="two">
+        <div>
+          <div class="stack-head"><span>OSI model, 7 layers</span><span>TCP/IP, 4 layers</span></div>
+          <div class="stack" id="stack"></div>
+        </div>
+        <div class="panel detail" aria-live="polite">
+          <span class="tag" id="dTcp"></span>
+          <h3 id="dName" style="margin-top:10px"></h3>
+          <p id="dJob" style="margin-top:6px;color:var(--muted)"></p>
+          <dl>
+            <dt>Data unit</dt><dd id="dPdu"></dd>
+            <dt>Protocols</dt><dd id="dProto"></dd>
+            <dt>Devices</dt><dd id="dDev"></dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="s" id="tcpip">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="kicker">TCP/IP in practice</p>
+        <h2>Addresses, ports and connections</h2>
+        <p>IP gets a packet to the right host. A port number gets the data to the right program on that host. TCP and UDP then decide how carefully the data is delivered.</p>
+      </div>
+
+      <div class="two">
+        <div>
+          <h3 style="font-size:1.2rem;margin-bottom:12px">IPv4 and IPv6</h3>
+          <div class="tbl">
+            <table>
+              <thead><tr><th></th><th>IPv4</th><th>IPv6</th></tr></thead>
+              <tbody>
+                <tr><td>Address size</td><td>32 bits</td><td>128 bits</td></tr>
+                <tr><td>Notation</td><td><code>192.168.1.10</code></td><td><code>2001:db8::1</code></td></tr>
+                <tr><td>Address space</td><td>About 4.3 billion</td><td>About 3.4 × 10<sup>38</sup></td></tr>
+                <tr><td>Base header</td><td>20 bytes minimum</td><td>40 bytes fixed</td></tr>
+                <tr><td>One-to-many</td><td>Broadcast and multicast</td><td>Multicast only</td></tr>
+                <tr><td>Address sharing</td><td>NAT is common</td><td>Rarely needed</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top:12px;font-size:.92rem;color:var(--muted)">Private IPv4 ranges that are not routed on the Internet: <code>10.0.0.0/8</code>, <code>172.16.0.0/12</code> and <code>192.168.0.0/16</code>. Loopback is <code>127.0.0.1</code> and self-assigned link-local addresses start with <code>169.254</code>.</p>
+        </div>
+
+        <div class="panel">
+          <h3>Subnet calculator</h3>
+          <p class="sub">Enter an IPv4 address and a CIDR prefix to see the network it belongs to.</p>
+          <div class="row">
+            <label class="field" for="ip">IPv4 address<input id="ip" value="192.168.10.77" inputmode="decimal" autocomplete="off" spellcheck="false"></label>
+            <label class="field" for="cidr">Prefix<select id="cidr"></select></label>
+          </div>
+          <p class="msg-err" id="subErr" hidden>Enter four numbers from 0 to 255 separated by dots.</p>
+          <dl class="out" id="subOut"></dl>
+        </div>
+      </div>
+
+      <h3 class="sub-h">TCP and UDP</h3>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Feature</th><th>TCP</th><th>UDP</th></tr></thead>
+          <tbody>
+            <tr><td>Connection</td><td>Handshake before data, teardown after</td><td>None, each datagram stands alone</td></tr>
+            <tr><td>Delivery</td><td>Acknowledged, retransmitted, in order</td><td>Best effort, may be lost or reordered</td></tr>
+            <tr><td>Control</td><td>Flow control and congestion control</td><td>None built in</td></tr>
+            <tr><td>Header</td><td>20 bytes minimum</td><td>8 bytes</td></tr>
+            <tr><td>Used for</td><td>Web, email, file transfer, SSH</td><td>DNS queries, VoIP, video calls, games, QUIC</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="two" style="margin-top:32px">
+        <div class="panel">
+          <h3>TCP handshake and teardown</h3>
+          <p class="sub">Step through a full connection lifecycle.</p>
+          <div class="hs-hosts"><div class="host"><b>Client</b><span id="cs"></span></div><div class="host r"><b>Server</b><span id="ss"></span></div></div>
+          <div class="hs" id="hs"></div>
+          <p class="hs-note" id="hsNote" aria-live="polite"></p>
+          <div class="ctl">
+            <button class="btn" id="hsPrev" type="button">Back</button>
+            <button class="btn primary" id="hsNext" type="button">Next step</button>
+            <button class="btn" id="hsReset" type="button">Reset</button>
+          </div>
+        </div>
+        <div>
+          <h3 style="font-size:1.2rem;margin-bottom:12px">Protocols that keep it running</h3>
+          <div class="tbl">
+            <table>
+              <thead><tr><th>Protocol</th><th>Job</th></tr></thead>
+              <tbody>
+                <tr><td>ARP</td><td>Finds the MAC address that belongs to an IPv4 address on the local link.</td></tr>
+                <tr><td>DHCP</td><td>Hands out an address, gateway and DNS server (Discover, Offer, Request, Acknowledge) over UDP ports 67 and 68.</td></tr>
+                <tr><td>DNS</td><td>Turns names such as example.com into IP addresses, on port 53.</td></tr>
+                <tr><td>ICMP</td><td>Reports errors and powers <code>ping</code> and <code>traceroute</code>.</td></tr>
+                <tr><td>NAT</td><td>Lets many private hosts share one public IPv4 address by rewriting addresses and ports.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <h3 class="sub-h">Common ports</h3>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Port</th><th>Service</th><th>Transport</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td><code>22</code></td><td>SSH</td><td>TCP</td><td>Encrypted remote login and file copy</td></tr>
+            <tr><td><code>25</code></td><td>SMTP</td><td>TCP</td><td>Mail transfer between servers</td></tr>
+            <tr><td><code>53</code></td><td>DNS</td><td>UDP and TCP</td><td>TCP for large answers and zone transfers</td></tr>
+            <tr><td><code>80</code></td><td>HTTP</td><td>TCP</td><td>Unencrypted web traffic</td></tr>
+            <tr><td><code>123</code></td><td>NTP</td><td>UDP</td><td>Clock synchronisation</td></tr>
+            <tr><td><code>143</code></td><td>IMAP</td><td>TCP</td><td>Mailbox access (993 for IMAP over TLS)</td></tr>
+            <tr><td><code>443</code></td><td>HTTPS</td><td>TCP</td><td>HTTP over TLS (HTTP/3 uses UDP 443)</td></tr>
+            <tr><td><code>3389</code></td><td>RDP</td><td>TCP</td><td>Windows remote desktop</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin-top:12px;font-size:.9rem;color:var(--muted)">Port ranges: 0 to 1023 are well-known, 1024 to 49151 are registered, and 49152 to 65535 are dynamic ports that clients pick for outgoing connections.</p>
+    </div>
+  </section>
+
+  <section class="s" id="security">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="kicker">Network security</p>
+        <h2>Protecting data in motion</h2>
+        <p>Security work starts from three goals, then layers controls so that no single failure exposes the network.</p>
+      </div>
+
+      <div class="grid cia">
+        <div class="dev"><span class="tag">C</span><h4 style="margin-top:6px">Confidentiality</h4><p>Only the intended parties can read the data. Achieved with encryption and access control.</p></div>
+        <div class="dev"><span class="tag">I</span><h4 style="margin-top:6px">Integrity</h4><p>Data is not changed unnoticed. Achieved with hashes, message authentication codes and digital signatures.</p></div>
+        <div class="dev"><span class="tag">A</span><h4 style="margin-top:6px">Availability</h4><p>Services stay reachable when needed. Achieved with redundancy, capacity planning and DDoS protection.</p></div>
+      </div>
+
+      <h3 class="sub-h">Common attacks</h3>
+      <div class="chips" id="chips" role="group" aria-label="Filter attacks by layer"></div>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Attack</th><th>Layer</th><th>What happens</th><th>Main defence</th></tr></thead>
+          <tbody id="threats"></tbody>
+        </table>
+      </div>
+
+      <h3 class="sub-h">Defences</h3>
+      <div class="grid">
+        <div class="dev"><span class="tag warm">Filter</span><h4>Firewalls</h4><p>Stateless filters check each packet alone. Stateful firewalls track connections. Next-generation firewalls also inspect applications and users.</p></div>
+        <div class="dev"><span class="tag warm">Detect</span><h4>IDS and IPS</h4><p>An intrusion detection system raises alerts on suspicious traffic. An intrusion prevention system sits in the path and blocks it.</p></div>
+        <div class="dev"><span class="tag warm">Tunnel</span><h4>VPN</h4><p>Wraps traffic in an encrypted tunnel across an untrusted network, using IPsec, WireGuard or TLS-based VPNs.</p></div>
+        <div class="dev"><span class="tag warm">Separate</span><h4>Segmentation</h4><p>VLANs, subnets and a DMZ keep public servers apart from internal systems, so a breach stays contained.</p></div>
+        <div class="dev"><span class="tag warm">Wireless</span><h4>Wi-Fi security</h4><p>Use WPA3 (or WPA2 with AES) with a strong passphrase or 802.1X. WEP is broken and should never be used.</p></div>
+        <div class="dev"><span class="tag warm">Verify</span><h4>Strong authentication</h4><p>Multi-factor sign-in, least privilege and zero-trust access checks on every request, whatever the network location.</p></div>
+      </div>
+
+      <div class="two" style="margin-top:44px">
+        <div class="panel">
+          <h3>Firewall rule tester</h3>
+          <p class="sub">A packet is compared with the rules from the top. The first match decides.</p>
+          <div class="row" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr))">
+            <label class="field" for="fwProto">Protocol<select id="fwProto"><option>TCP</option><option>UDP</option><option>ICMP</option></select></label>
+            <label class="field" for="fwPort">Destination port<input id="fwPort" type="number" min="0" max="65535" value="22" inputmode="numeric"></label>
+            <label class="field" for="fwSrc">Source<select id="fwSrc"><option value="internet">Internet</option><option value="internal">Internal LAN</option></select></label>
+          </div>
+          <ol class="rules" id="rules"></ol>
+          <div class="verdict" id="verdict" aria-live="polite"></div>
+        </div>
+        <div class="panel">
+          <h3>Encryption in transit</h3>
+          <p class="sub">A simplified TLS 1.3 handshake that protects HTTPS.</p>
+          <ol class="steps">
+            <li><div><b>ClientHello</b><span>The browser lists the cipher suites it supports and sends its key share.</span></div></li>
+            <li><div><b>ServerHello and certificate</b><span>The server picks a suite, sends its key share and its certificate.</span></div></li>
+            <li><div><b>Certificate check</b><span>The browser validates the certificate chain, expiry and host name against trusted authorities.</span></div></li>
+            <li><div><b>Shared keys</b><span>Both sides combine key shares to derive the same session keys without ever sending them.</span></div></li>
+            <li><div><b>Encrypted data</b><span>Requests and responses are protected with a fast symmetric cipher such as AES-GCM.</span></div></li>
+          </ol>
+          <p style="margin-top:14px;font-size:.9rem;color:var(--muted)">Symmetric ciphers (AES) use one shared key and handle bulk data. Asymmetric cryptography (RSA, elliptic curves) handles key exchange and signatures. Hash functions (SHA-256) give a fixed fingerprint that proves data was not altered.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="s" id="check">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="kicker">Self-check</p>
+        <h2>Test what you remember</h2>
+        <p>Five quick questions. Pick an answer to see the explanation.</p>
+      </div>
+      <div id="quiz"></div>
+      <p class="score" id="score" aria-live="polite"></p>
+      <div class="ctl"><button class="btn" id="quizReset" type="button">Start over</button></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>NetPrimer, a study overview of computer networks.</span>
+    <a href="#top">Back to top</a>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var $=function(s,r){return (r||document).querySelector(s)};
+  var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+  var root=document.documentElement;
+
+  /* theme toggle */
+  $('#themeBtn').addEventListener('click',function(){
+    var dark=root.getAttribute('data-theme')?root.getAttribute('data-theme')==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;
+    root.setAttribute('data-theme',dark?'light':'dark');
+    this.setAttribute('aria-pressed',String(!dark));
+  });
+
+  /* packet anatomy */
+  var segs={
+    eth:{l:'Layer 2, Data link',t:'Ethernet header, 14 bytes',d:'Holds the destination MAC, the source MAC and an EtherType that says what follows (0x0800 for IPv4). It is rewritten at every hop, because MAC addresses only matter on the local link.'},
+    ip:{l:'Layer 3, Network',t:'IP header, 20 bytes minimum',d:'Carries the source and destination IP addresses, a TTL that stops packets looping forever, and a protocol number (6 means TCP, 17 means UDP). Routers read this header to choose the next hop.'},
+    tcp:{l:'Layer 4, Transport',t:'TCP header, 20 bytes minimum',d:'Holds source and destination ports, sequence and acknowledgment numbers, flags such as SYN, ACK and FIN, and the receive window. This is how data reaches the right program and arrives in order.'},
+    data:{l:'Layers 5 to 7, Application',t:'HTTP data',d:'The request itself, for example a GET for a web page. With HTTPS this part is encrypted by TLS. The Ethernet MTU is 1500 bytes, so after the IP and TCP headers a segment carries at most 1460 bytes of data.'},
+    fcs:{l:'Layer 2, Data link',t:'Frame check sequence, 4 bytes',d:'A CRC checksum added as a trailer. The receiving network card recomputes it and silently drops the frame if the values differ, so corrupted frames never reach the upper layers.'}
+  };
+  function pickSeg(k){
+    $$('.seg').forEach(function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-k')===k))});
+    $('#segLayer').textContent=segs[k].l;$('#segTitle').textContent=segs[k].t;$('#segBody').textContent=segs[k].d;
+  }
+  $$('.seg').forEach(function(b){b.addEventListener('click',function(){pickSeg(b.getAttribute('data-k'))})});
+  pickSeg('eth');
+
+  /* layer models */
+  var tcpNames=['Application','Transport','Internet','Link'];
+  var layers=[
+    {n:7,name:'Application',pdu:'Data',proto:'HTTP, HTTPS, DNS, SMTP, FTP, SSH',dev:'End hosts, proxies, application gateways',job:'Gives programs a way to use the network: web, email, file transfer and name lookup.',tcp:0},
+    {n:6,name:'Presentation',pdu:'Data',proto:'TLS (often placed here), JPEG, UTF-8, gzip',dev:'End hosts',job:'Translates, compresses and encrypts data so both ends interpret it the same way.',tcp:0},
+    {n:5,name:'Session',pdu:'Data',proto:'RPC, NetBIOS, SMB sessions',dev:'End hosts',job:'Opens, maintains and closes dialogues between applications, with checkpoints for recovery.',tcp:0},
+    {n:4,name:'Transport',pdu:'Segment (TCP) or datagram (UDP)',proto:'TCP, UDP',dev:'End hosts, plus firewalls and load balancers that look at ports',job:'Delivers data from process to process using port numbers. TCP adds reliability, ordering and flow control.',tcp:1},
+    {n:3,name:'Network',pdu:'Packet',proto:'IP, ICMP, IPsec, OSPF, BGP',dev:'Routers, layer 3 switches',job:'Addresses hosts logically and chooses the path across networks.',tcp:2},
+    {n:2,name:'Data link',pdu:'Frame',proto:'Ethernet, Wi-Fi (802.11), PPP, VLAN tags, ARP (links layer 3 to 2)',dev:'Switches, bridges, access points, network cards',job:'Moves frames between devices on the same link using MAC addresses and detects bit errors.',tcp:3},
+    {n:1,name:'Physical',pdu:'Bits',proto:'Copper, fibre, radio, Ethernet signalling',dev:'Hubs, repeaters, cables, network cards',job:'Sends raw bits as electrical, light or radio signals.',tcp:3}
+  ];
+  var tcpSpan=[[1,4],[4,5],[5,6],[6,8]];
+  var stack=$('#stack');
+  layers.forEach(function(L,i){
+    var b=document.createElement('button');
+    b.type='button';b.className='lyr';b.style.gridColumn='1';b.style.gridRow=String(i+1);
+    b.setAttribute('data-i',i);
+    b.innerHTML='<span class="n">'+L.n+'</span><span class="nm">'+L.name+'</span>';
+    b.addEventListener('click',function(){pickLayer(i)});
+    stack.appendChild(b);
+  });
+  tcpNames.forEach(function(nm,j){
+    var b=document.createElement('button');
+    b.type='button';b.className='tc';b.style.gridColumn='2';b.style.gridRow=tcpSpan[j][0]+' / '+tcpSpan[j][1];
+    b.setAttribute('data-j',j);b.textContent=nm;
+    b.addEventListener('click',function(){
+      for(var i=0;i<layers.length;i++){if(layers[i].tcp===j){pickLayer(i);break}}
+    });
+    stack.appendChild(b);
+  });
+  function pickLayer(i){
+    var L=layers[i];
+    $$('.lyr').forEach(function(b){b.setAttribute('aria-pressed',String(+b.getAttribute('data-i')===i))});
+    $$('.tc').forEach(function(b){b.setAttribute('aria-pressed',String(+b.getAttribute('data-j')===L.tcp))});
+    $('#dTcp').textContent='TCP/IP: '+tcpNames[L.tcp]+' layer';
+    $('#dName').textContent='Layer '+L.n+', '+L.name;
+    $('#dJob').textContent=L.job;
+    $('#dPdu').textContent=L.pdu;$('#dProto').textContent=L.proto;$('#dDev').textContent=L.dev;
+  }
+  pickLayer(3);
+
+  /* subnet calculator */
+  var cidr=$('#cidr');
+  for(var p=32;p>=0;p--){var o=document.createElement('option');o.value=p;o.textContent='/'+p;if(p===26)o.selected=true;cidr.appendChild(o)}
+  function parseIP(s){
+    var parts=s.trim().split('.');if(parts.length!==4)return null;
+    var n=0;
+    for(var i=0;i<4;i++){
+      if(!/^\d{1,3}$/.test(parts[i]))return null;
+      var v=+parts[i];if(v>255)return null;n=n*256+v;
+    }
+    return n;
+  }
+  function toIP(n){return [(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255].join('.')}
+  function isPrivate(n){
+    return (n>>>24)===10||((n>>>20)===0xAC1)||((n>>>16)===0xC0A8);
+  }
+  function calc(){
+    var ip=parseIP($('#ip').value),pre=+cidr.value,out=$('#subOut'),err=$('#subErr');
+    if(ip===null){err.hidden=false;out.innerHTML='';return}
+    err.hidden=true;
+    var mask=pre===0?0:((0xFFFFFFFF<<(32-pre))>>>0);
+    var net=(ip&mask)>>>0,bc=(net|(~mask>>>0))>>>0;
+    var total=Math.pow(2,32-pre),hosts=pre===32?1:(pre===31?2:total-2);
+    var first=pre>=31?net:net+1,last=pre>=31?bc:bc-1;
+    var kind=isPrivate(ip)?'Private (not routed on the Internet)':((ip>>>24)===127?'Loopback':'Public or other');
+    var rows=[['Network address',toIP(net)+'/'+pre],['Subnet mask',toIP(mask)],['Broadcast',pre===32?'none':toIP(bc)],
+      ['First host',toIP(first)],['Last host',toIP(last)],['Usable hosts',hosts.toLocaleString()],['Address type',kind]];
+    out.innerHTML=rows.map(function(r){return '<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>'}).join('');
+  }
+  $('#ip').addEventListener('input',calc);cidr.addEventListener('change',calc);calc();
+
+  /* TCP lifecycle stepper */
+  var hsSteps=[
+    {d:'r',l:'SYN',x:'seq = x',cs:'SYN-SENT',ss:'LISTEN',t:'The client picks a random initial sequence number x and sends a segment with the SYN flag set.'},
+    {d:'l',l:'SYN, ACK',x:'seq = y, ack = x+1',cs:'SYN-SENT',ss:'SYN-RECEIVED',t:'The server picks its own number y and acknowledges x by answering with ack = x+1.'},
+    {d:'r',l:'ACK',x:'ack = y+1',cs:'ESTABLISHED',ss:'ESTABLISHED',t:'The client acknowledges y. Both sides now share synchronised sequence numbers and the connection is open.'},
+    {d:'r',l:'Data',x:'seq = x+1, GET /',cs:'ESTABLISHED',ss:'ESTABLISHED',t:'Application data flows. Every byte is numbered and the receiver acknowledges what arrived, so lost segments are sent again.'},
+    {d:'r',l:'FIN',x:'close request',cs:'FIN-WAIT-1',ss:'ESTABLISHED',t:'The client has no more data to send and starts closing its side of the connection.'},
+    {d:'l',l:'ACK',x:'FIN received',cs:'FIN-WAIT-2',ss:'CLOSE-WAIT',t:'The server acknowledges the FIN. It can still send data until it is done.'},
+    {d:'l',l:'FIN',x:'close request',cs:'FIN-WAIT-2',ss:'LAST-ACK',t:'The server finishes and sends its own FIN.'},
+    {d:'r',l:'ACK',x:'FIN received',cs:'TIME-WAIT',ss:'CLOSED',t:'The client acknowledges and waits briefly in TIME-WAIT so stray late segments cannot confuse a new connection, then closes.'}
+  ];
+  var hi=0;
+  function renderHS(){
+    var s=hsSteps[hi];
+    $('#cs').textContent=s.cs;$('#ss').textContent=s.ss;
+    $('#hs').innerHTML=hsSteps.slice(0,hi+1).map(function(m,i){
+      return '<div class="mrow '+(m.d==='l'?'l':'r')+(i===hi?' cur':'')+'"><div class="lbl"><b>'+m.l+'</b> <em>'+m.x+'</em></div><i class="ln"></i></div>';
+    }).join('');
+    $('#hsNote').textContent='Step '+(hi+1)+' of '+hsSteps.length+'. '+s.t;
+    $('#hsPrev').disabled=hi===0;$('#hsNext').disabled=hi===hsSteps.length-1;
+  }
+  $('#hsNext').addEventListener('click',function(){if(hi<hsSteps.length-1){hi++;renderHS()}});
+  $('#hsPrev').addEventListener('click',function(){if(hi>0){hi--;renderHS()}});
+  $('#hsReset').addEventListener('click',function(){hi=0;renderHS()});
+  renderHS();
+
+  /* attacks table */
+  var threats=[
+    {n:'Packet sniffing',L:'Link',w:'An attacker captures frames and reads anything sent without encryption.',d:'Encrypt with TLS, SSH and WPA3; use switched networks'},
+    {n:'MAC flooding',L:'Link',w:'A switch table is filled with fake addresses so the switch floods frames out of every port.',d:'Port security limits on switch ports'},
+    {n:'ARP spoofing',L:'Link',w:'Forged ARP replies make victims send traffic through the attacker, enabling interception.',d:'Dynamic ARP inspection, port security'},
+    {n:'IP spoofing',L:'Network',w:'Packets carry a forged source address, often used in reflection and amplification attacks.',d:'Ingress and egress filtering (BCP 38), reverse path checks'},
+    {n:'Port scanning',L:'Transport',w:'Probes find which ports and services are open on a host before an attack.',d:'Default-deny firewall, close unused services, IDS alerts'},
+    {n:'SYN flood',L:'Transport',w:'Floods of SYN packets fill the half-open connection queue so real clients cannot connect.',d:'SYN cookies, rate limiting, DDoS scrubbing'},
+    {n:'DNS spoofing',L:'Application',w:'Forged DNS answers send users to a malicious address.',d:'DNSSEC, randomised query IDs and ports, trusted resolvers'},
+    {n:'Man in the middle',L:'Application',w:'An attacker sits between two parties to read or change their traffic.',d:'TLS with certificate validation, HSTS, VPN'},
+    {n:'Phishing',L:'Application',w:'Deceptive messages trick people into giving up passwords or running malware.',d:'Multi-factor authentication, mail filtering, training'}
+  ];
+  var layerFilter='All';
+  var chipBox=$('#chips');
+  ['All','Link','Network','Transport','Application'].forEach(function(f){
+    var b=document.createElement('button');b.type='button';b.className='chip';b.textContent=f;
+    b.setAttribute('aria-pressed',String(f==='All'));
+    b.addEventListener('click',function(){layerFilter=f;$$('.chip').forEach(function(c){c.setAttribute('aria-pressed',String(c===b))});renderThreats()});
+    chipBox.appendChild(b);
+  });
+  function renderThreats(){
+    $('#threats').innerHTML=threats.filter(function(t){return layerFilter==='All'||t.L===layerFilter}).map(function(t){
+      return '<tr><td>'+t.n+'</td><td><span class="tag warm">'+t.L+'</span></td><td>'+t.w+'</td><td>'+t.d+'</td></tr>';
+    }).join('');
+  }
+  renderThreats();
+
+  /* firewall tester */
+  var rules=[
+    {a:'Allow',t:'TCP port 443 from anywhere',m:function(p){return p.proto==='TCP'&&p.port===443}},
+    {a:'Allow',t:'TCP port 80 from anywhere',m:function(p){return p.proto==='TCP'&&p.port===80}},
+    {a:'Allow',t:'TCP port 22 from the internal LAN only',m:function(p){return p.proto==='TCP'&&p.port===22&&p.src==='internal'}},
+    {a:'Allow',t:'UDP port 53 from the internal LAN only',m:function(p){return p.proto==='UDP'&&p.port===53&&p.src==='internal'}},
+    {a:'Allow',t:'ICMP from the internal LAN only',m:function(p){return p.proto==='ICMP'&&p.src==='internal'}},
+    {a:'Deny',t:'Everything else (default deny)',m:function(){return true}}
+  ];
+  var rl=$('#rules');
+  rl.innerHTML=rules.map(function(r){return '<li class="'+r.a.toLowerCase()+'"><b>'+r.a.toUpperCase()+'</b>'+r.t+'</li>'}).join('');
+  function runFW(){
+    var proto=$('#fwProto').value,src=$('#fwSrc').value,portEl=$('#fwPort'),v=$('#verdict');
+    portEl.disabled=proto==='ICMP';
+    var port=parseInt(portEl.value,10);
+    $$('li',rl).forEach(function(li){li.classList.remove('hit')});
+    if(proto!=='ICMP'&&(isNaN(port)||port<0||port>65535)){v.className='verdict';v.textContent='Enter a port from 0 to 65535.';return}
+    var pk={proto:proto,port:port,src:src};
+    for(var i=0;i<rules.length;i++){
+      if(rules[i].m(pk)){
+        $$('li',rl)[i].classList.add('hit');
+        var ok=rules[i].a==='Allow';
+        v.className='verdict '+(ok?'allow':'deny');
+        v.innerHTML='<b>'+(ok?'Allowed':'Blocked')+'</b><br>Rule '+(i+1)+' matched first'+(ok?', so the packet passes.':', so the packet is dropped.');
+        return;
+      }
+    }
+  }
+  ['#fwProto','#fwSrc'].forEach(function(s){$(s).addEventListener('change',runFW)});
+  $('#fwPort').addEventListener('input',runFW);
+  runFW();
+
+  /* quiz */
+  var qs=[
+    {q:'At which OSI layer do routers mainly make forwarding decisions?',o:['Data link','Network','Transport','Session'],a:1,w:'Routers read the destination IP address in the layer 3 packet header. Switches work at layer 2 with MAC addresses.'},
+    {q:'What does the third step of the TCP handshake do?',o:['The server sends its initial sequence number','The client asks to close the connection','The client acknowledges the server\'s sequence number','The server sends the first data'],a:2,w:'The client replies with ACK (ack = y+1). After that, both sides are in the ESTABLISHED state.'},
+    {q:'Which port does HTTPS use by default?',o:['80','22','8080','443'],a:3,w:'HTTPS is HTTP over TLS on TCP port 443. Port 80 is plain HTTP and 22 is SSH.'},
+    {q:'Which attack fills a server\'s queue of half-open connections?',o:['SYN flood','ARP spoofing','Phishing','DNS cache poisoning'],a:0,w:'A SYN flood sends many SYN packets without finishing the handshake, using up the server\'s connection resources.'},
+    {q:'Which control protects the confidentiality of data crossing the Internet?',o:['A checksum','Encryption such as TLS','A port scan','A routing table'],a:1,w:'Encryption makes intercepted traffic unreadable. A checksum only helps detect accidental errors.'}
+  ];
+  var answered=0,correct=0,qz=$('#quiz');
+  function buildQuiz(){
+    answered=0;correct=0;$('#score').textContent='';
+    qz.innerHTML='';
+    qs.forEach(function(Q,qi){
+      var box=document.createElement('div');box.className='q';
+      box.innerHTML='<h4>'+Q.q+'</h4><div class="opts"></div><p class="why" hidden></p>';
+      var opts=$('.opts',box),why=$('.why',box);
+      Q.o.forEach(function(txt,oi){
+        var b=document.createElement('button');b.type='button';b.className='opt';b.textContent=txt;
+        b.addEventListener('click',function(){
+          var all=$$('.opt',box);
+          all.forEach(function(x,xi){x.disabled=true;if(xi===Q.a)x.classList.add('good')});
+          if(oi!==Q.a)b.classList.add('bad');else correct++;
+          why.hidden=false;why.textContent=(oi===Q.a?'Correct. ':'Not quite. ')+Q.w;
+          answered++;
+          if(answered===qs.length)$('#score').textContent='Score: '+correct+' out of '+qs.length;
+        });
+        opts.appendChild(b);
+      });
+      qz.appendChild(box);
+    });
+  }
+  $('#quizReset').addEventListener('click',buildQuiz);
+  buildQuiz();
+})();
+</script>
+</body>
+</html>
